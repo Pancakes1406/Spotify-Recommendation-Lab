@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Music Recommendations — MIS 432 Project</title>
+<style>
+  :root {
+    --sp-bg: #121212;
+    --sp-surface: #181818;
+    --sp-surface2: #282828;
+    --sp-green: #1DB954;
+    --sp-green-dark: #158a3e;
+    --sp-text: #FFFFFF;
+    --sp-muted: #B3B3B3;
+    --sp-border: rgba(255,255,255,0.1);
+    --sp-playbar: #181818;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--sp-bg); color: var(--sp-text); font-family: 'Circular', 'Helvetica Neue', Helvetica, Arial, sans-serif; line-height: 1.6; padding-bottom: 90px; }
+  a { color: var(--sp-green); text-decoration: none; }
+
+  /* NAV */
+  .nav { background: #000; padding: 18px 48px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--sp-border); }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .nav-logo svg { width: 28px; height: 28px; fill: var(--sp-green); }
+  .nav-badge { background: var(--sp-surface2); padding: 6px 14px; border-radius: 20px; font-size: 12px; color: var(--sp-muted); }
+
+  /* HERO */
+  .hero { background: linear-gradient(180deg, #1a3a2a 0%, #121212 100%); padding: 64px 48px 48px; }
+  .hero-tag { color: var(--sp-green); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 56px); font-weight: 900; line-height: 1.1; margin-bottom: 16px; max-width: 800px; }
+  .hero p { color: var(--sp-muted); font-size: 18px; max-width: 640px; margin-bottom: 32px; }
+  .hero-stats { display: flex; gap: 48px; flex-wrap: wrap; }
+  .hero-stat-num { font-size: 36px; font-weight: 900; color: var(--sp-green); }
+  .hero-stat-label { font-size: 13px; color: var(--sp-muted); }
+
+  /* SECTIONS */
+  .section { padding: 64px 48px; }
+  .section-alt { background: var(--sp-surface); }
+  .section h2 { font-size: 28px; font-weight: 900; margin-bottom: 8px; }
+  .section-sub { color: var(--sp-muted); font-size: 16px; margin-bottom: 40px; }
+  .section p { color: #ccc; font-size: 16px; line-height: 1.8; margin-bottom: 20px; max-width: 860px; }
+  .section p strong { color: var(--sp-text); }
+
+  /* CONCEPT CARDS */
+  .concept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 32px; }
+  .concept-card { background: var(--sp-surface2); border-radius: 8px; padding: 24px; border-left: 3px solid var(--sp-green); }
+  .concept-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--sp-text); }
+  .concept-card p { font-size: 14px; color: var(--sp-muted); line-height: 1.7; margin: 0; max-width: none; }
+
+  /* LESSON CARDS */
+  .lesson-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 32px; }
+  .lesson-card { background: var(--sp-surface2); border-radius: 12px; padding: 28px; }
+  .lesson-num { font-size: 48px; font-weight: 900; color: var(--sp-green); opacity: 0.3; line-height: 1; margin-bottom: 12px; }
+  .lesson-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+  .lesson-card p { font-size: 14px; color: var(--sp-muted); line-height: 1.7; margin: 0; max-width: none; }
+
+  /* SYSTEM HEADER */
+  .system-header { padding: 48px 48px 24px; }
+  .system-header h2 { font-size: 28px; font-weight: 900; margin-bottom: 8px; }
+  .system-header p { color: var(--sp-muted); font-size: 15px; max-width: 700px; margin-bottom: 0; }
+
+  /* SPOTIFY CONNECT */
+  .connect-bar { background: var(--sp-surface2); margin: 0 48px 24px; border-radius: 12px; padding: 16px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .connect-bar-text { flex: 1; min-width: 200px; }
+  .connect-bar-text strong { font-size: 15px; }
+  .connect-bar-text p { font-size: 13px; color: var(--sp-muted); margin: 2px 0 0; }
+  .btn-spotify { background: var(--sp-green); color: #000; font-weight: 700; font-size: 14px; padding: 10px 24px; border: none; border-radius: 24px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.2s; white-space: nowrap; }
+  .btn-spotify:hover { background: #1ed760; }
+  .btn-spotify svg { width: 18px; height: 18px; fill: #000; }
+  .connect-status { font-size: 13px; padding: 8px 16px; border-radius: 20px; }
+  .status-demo { background: rgba(179,179,179,0.15); color: var(--sp-muted); }
+  .status-connected { background: rgba(29,185,84,0.15); color: var(--sp-green); }
+
+  /* TWO-COL LAYOUT */
+  .system-layout { display: grid; grid-template-columns: 1fr 380px; gap: 24px; padding: 0 48px 48px; }
+  @media (max-width: 900px) { .system-layout { grid-template-columns: 1fr; } }
+
+  /* SIGNAL COUNTER */
+  .signal-counter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .signal-card { background: var(--sp-surface2); border-radius: 8px; padding: 16px; text-align: center; }
+  .signal-card .num { font-size: 28px; font-weight: 900; }
+  .signal-card .lbl { font-size: 12px; color: var(--sp-muted); margin-top: 4px; }
+  .plays-num { color: var(--sp-green); }
+  .skips-num { color: #e2574b; }
+  .replays-num { color: #f0a500; }
+
+  /* SONG LIST */
+  .catalog-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .catalog-header h3 { font-size: 18px; font-weight: 700; }
+  .song-list { display: flex; flex-direction: column; gap: 4px; }
+  .song-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; transition: background 0.15s; }
+  .song-row:hover { background: var(--sp-surface2); }
+  .song-row.playing { background: rgba(29,185,84,0.12); }
+  .song-num { width: 20px; font-size: 13px; color: var(--sp-muted); text-align: center; flex-shrink: 0; }
+  .song-info { flex: 1; min-width: 0; }
+  .song-title { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-artist { font-size: 13px; color: var(--sp-muted); }
+  .song-genre { font-size: 11px; background: var(--sp-surface2); padding: 2px 8px; border-radius: 10px; color: var(--sp-muted); flex-shrink: 0; }
+  .song-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .action-btn { padding: 5px 12px; border-radius: 20px; border: 1px solid; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .btn-skip { border-color: #e2574b; color: #e2574b; background: transparent; }
+  .btn-skip:hover { background: rgba(226,87,75,0.15); }
+  .btn-play { border-color: var(--sp-muted); color: var(--sp-muted); background: transparent; }
+  .btn-play:hover { border-color: var(--sp-text); color: var(--sp-text); }
+  .btn-replay { border-color: var(--sp-green); color: var(--sp-green); background: transparent; }
+  .btn-replay:hover { background: rgba(29,185,84,0.15); }
+  .song-score { width: 32px; }
+  .score-bar-bg { height: 4px; background: var(--sp-surface2); border-radius: 2px; }
+  .score-bar-fill { height: 4px; border-radius: 2px; background: var(--sp-green); transition: width 0.3s; }
+
+  /* RIGHT COLUMN */
+  .right-col { display: flex; flex-direction: column; gap: 20px; }
+  .panel { background: var(--sp-surface); border-radius: 12px; padding: 20px; }
+  .panel h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: var(--sp-muted); text-transform: uppercase; letter-spacing: 1px; font-size: 12px; }
+  .rec-empty { color: var(--sp-muted); font-size: 14px; text-align: center; padding: 20px; }
+  .rec-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--sp-border); }
+  .rec-item:last-child { border-bottom: none; }
+  .rec-rank { width: 20px; font-size: 13px; color: var(--sp-muted); flex-shrink: 0; text-align: center; }
+  .rec-info { flex: 1; min-width: 0; }
+  .rec-title { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-score-label { font-size: 12px; color: var(--sp-green); margin-top: 2px; }
+  .similarity-badge { font-size: 11px; background: rgba(29,185,84,0.12); color: var(--sp-green); padding: 3px 8px; border-radius: 10px; flex-shrink: 0; }
+
+  /* DATA LOG */
+  .log-container { max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px; }
+  .log-container::-webkit-scrollbar { width: 4px; }
+  .log-container::-webkit-scrollbar-track { background: transparent; }
+  .log-container::-webkit-scrollbar-thumb { background: var(--sp-surface2); border-radius: 2px; }
+  .log-entry { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--sp-muted); }
+  .log-entry .ts { color: rgba(255,255,255,0.3); }
+  .log-entry .signal-play { color: var(--sp-muted); }
+  .log-entry .signal-skip { color: #e2574b; }
+  .log-entry .signal-replay { color: var(--sp-green); }
+
+  /* WRAPPED */
+  .btn-wrapped { width: 100%; background: linear-gradient(135deg, #1DB954, #1565c0); color: #fff; font-weight: 700; font-size: 15px; padding: 14px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; }
+  .btn-wrapped:hover { opacity: 0.9; }
+  .wrapped-output { background: var(--sp-surface2); border-radius: 8px; padding: 16px; margin-top: 12px; display: none; }
+  .wrapped-output.visible { display: block; }
+  .wrapped-output h4 { font-size: 16px; font-weight: 900; margin-bottom: 12px; background: linear-gradient(90deg, #1DB954, #64b5f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .wrapped-stat { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--sp-border); font-size: 14px; }
+  .wrapped-stat:last-child { border-bottom: none; }
+  .wrapped-stat-val { color: var(--sp-green); font-weight: 700; }
+
+  /* SIMILAR USERS */
+  .similar-user { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--sp-border); font-size: 13px; }
+  .similar-user:last-child { border-bottom: none; }
+  .similarity-bar-bg { width: 80px; height: 4px; background: var(--sp-surface2); border-radius: 2px; display: inline-block; vertical-align: middle; margin-left: 8px; }
+  .similarity-bar-fill { height: 4px; border-radius: 2px; background: var(--sp-green); }
+
+  /* PLAYBAR */
+  .playbar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sp-playbar); border-top: 1px solid var(--sp-border); padding: 12px 32px; display: flex; align-items: center; gap: 24px; z-index: 200; }
+  .playbar-song { flex: 1; min-width: 0; }
+  .playbar-title { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .playbar-artist { font-size: 12px; color: var(--sp-muted); }
+  .playbar-controls { display: flex; align-items: center; gap: 16px; }
+  .ctrl-btn { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.1); }
+  .ctrl-btn svg { width: 20px; height: 20px; fill: var(--sp-muted); }
+  .ctrl-btn.primary svg { fill: var(--sp-text); width: 24px; height: 24px; }
+  .ctrl-btn:disabled svg { fill: rgba(255,255,255,0.2); }
+  .playbar-progress { flex: 2; max-width: 400px; }
+  .progress-bar-bg { height: 4px; background: var(--sp-surface2); border-radius: 2px; cursor: pointer; }
+  .progress-bar-fill { height: 4px; border-radius: 2px; background: var(--sp-green); transition: width 0.5s; }
+  .playbar-mode { font-size: 12px; color: var(--sp-muted); background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 12px; white-space: nowrap; }
+
+  /* FOOTER */
+  .footer { background: #000; padding: 40px 48px; margin-top: 0; }
+  .footer p { font-size: 14px; color: var(--sp-muted); line-height: 1.8; max-width: 700px; }
+  .footer p a { color: var(--sp-green); }
+  .footer-divider { border: none; border-top: 1px solid var(--sp-border); margin: 24px 0; }
+
+  /* UTILS */
+  .green { color: var(--sp-green); }
+  .tag { display: inline-block; background: rgba(29,185,84,0.15); color: var(--sp-green); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; margin-bottom: 16px; letter-spacing: 0.5px; }
+  .divider { border: none; border-top: 1px solid var(--sp-border); margin: 0; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+    AI Music Recommendations
+  </div>
+  <span class="nav-badge">MIS 432 · Western Washington University</span>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">MIS 432: AI in Business — Lab Project</div>
+  <h1>How Spotify Turns 100 Million Songs Into Your Perfect Playlist</h1>
+  <p>A working recommendation engine, built from scratch, that demonstrates the AI and business strategy powering the world's most personalized music platform.</p>
+  <div class="hero-stats">
+    <div>
+      <div class="hero-stat-num">751M</div>
+      <div class="hero-stat-label">Spotify users worldwide</div>
+    </div>
+    <div>
+      <div class="hero-stat-num">100M+</div>
+      <div class="hero-stat-label">Songs in the catalog</div>
+    </div>
+    <div>
+      <div class="hero-stat-num">4B+</div>
+      <div class="hero-stat-label">Playlists created</div>
+    </div>
+    <div>
+      <div class="hero-stat-num">&lt;100ms</div>
+      <div class="hero-stat-label">Recommendation latency</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- PART 1: BUSINESS STORY -->
+<section class="section">
+  <div class="tag">Part 1 — The Business Story</div>
+  <h2>The Problem Spotify Had to Solve</h2>
+  <p class="section-sub">Why personalization became the only viable strategy</p>
+
+  <p>Imagine walking into a music store with 100 million albums and a salesperson who has 30 seconds to recommend something you'll love. That's Spotify's core business challenge — at a scale no human team could ever handle. When a new listener opens the app, they're faced with an overwhelming catalog. If the first thing they hear is wrong, they leave. If it's right, they subscribe, share, and come back every day.</p>
+
+  <p>Spotify solved this with a deceptively simple insight: <strong>your behavior is the signal.</strong> You don't have to tell Spotify what you like. It watches how long you listen, whether you skip, whether you replay, whether you add a song to a playlist. Every interaction is a data point. Aggregate enough of them across 751 million users, and patterns emerge that no human curator could discover manually.</p>
+
+  <p>This is the foundation of a <strong>recommendation engine</strong> — software that predicts what you want next based on what you and people like you have done before. For Spotify, it's not a feature. It's the business model. Discover Weekly alone is credited with driving significant improvements in listener retention and premium conversion. The recommendation engine is why users stay.</p>
+</section>
+
+<section class="section section-alt">
+  <h2>Key Concepts from This Project</h2>
+  <p class="section-sub">Eight ideas that connect the code to the business</p>
+
+  <div class="concept-grid">
+    <div class="concept-card">
+      <h3>Implicit Signals</h3>
+      <p>Users rarely rate songs explicitly. Instead, Spotify infers preferences from behavior: a skip after 5 seconds is dislike; listening all the way through is interest; replaying is love. These "implicit signals" are richer and more honest than any survey — and they're collected at zero cost to the user.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Feature Engineering</h3>
+      <p>Raw data (a timestamp, a skip event) is useless to a machine learning model. Feature engineering transforms those raw events into structured numbers a model can learn from. In this project, we mapped Skip → 0.1, Play → 0.5, Replay → 0.9. The quality of your features determines the quality of your model — garbage in, garbage out.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Collaborative Filtering</h3>
+      <p>The most powerful technique in recommendation systems. Instead of analyzing the music itself, collaborative filtering finds users with similar listening patterns and recommends what they loved. "Users who listened like you also loved X" — it works for books, movies, products, and anything else people rate with behavior.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Cosine Similarity</h3>
+      <p>The mathematical measure we use to compare users. It treats each user's listening history as a vector in space and calculates the angle between them. A similarity of 1.0 means perfect alignment; 0.0 means no overlap at all. It's how the algorithm decides whose taste profile to borrow from when making recommendations.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Unsupervised Learning & Taste Clusters</h3>
+      <p>Nobody at Spotify labels users as "pop fan" or "hip-hop head." Instead, clustering algorithms find those groups automatically by detecting patterns in listening behavior. This is unsupervised learning — the model discovers structure the humans never defined. Those hidden clusters drive everything from playlist generation to artist promotion deals.</p>
+    </div>
+    <div class="concept-card">
+      <h3>Embeddings</h3>
+      <p>At production scale, Spotify doesn't use simple matrices. It trains neural networks to create "embeddings" — compact numerical representations of songs and users that capture taste in a high-dimensional space. Songs that sound similar end up near each other mathematically, enabling recommendations that cross genre boundaries in ways no human taxonomy could.</p>
+    </div>
+    <div class="concept-card">
+      <h3>The Training–Serving Gap</h3>
+      <p>Models are trained on historical data but deployed into a present that keeps changing. New songs drop, tastes evolve, viral moments shift the whole landscape overnight. If a model isn't retrained frequently, its recommendations drift out of touch with reality. This "training–serving gap" is why AI systems can fail silently — they look like they're working while quietly becoming irrelevant.</p>
+    </div>
+    <div class="concept-card">
+      <h3>AI Governance</h3>
+      <p>When a recommendation system fails, it rarely crashes — it just quietly delivers bad results. Without monitoring and accountability frameworks, no one notices until users churn. This makes AI governance a technology management problem as much as a technical one. Leaders need to define what "working" means, measure it continuously, and assign ownership when it breaks.</p>
+    </div>
+    <div class="concept-card">
+      <h3>The Data Moat</h3>
+      <p>Spotify's deepest competitive advantage isn't its app. It's 10+ years of behavioral data from hundreds of millions of users. A competitor could replicate the interface overnight. They cannot replicate the data. This "data moat" makes the recommendation engine self-reinforcing — more users generate better data, which generates better recommendations, which attract more users.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Why Wrapped Costs Almost Nothing</h2>
+  <p class="section-sub">The most viral feature in streaming is a pure infrastructure gift</p>
+
+  <p>Every December, Spotify Wrapped generates hundreds of millions of personalized year-in-review summaries. Users share them obsessively across social media, driving an enormous wave of organic marketing. By any measure, it's one of the most effective annual campaigns in consumer technology.</p>
+
+  <p>Here's the secret: <strong>Wrapped is nearly free to produce.</strong> Every data point that powers it — your most-played songs, your top artists, your total listening minutes — is already being collected in real time to run the recommendation engine. The infrastructure that decides what to play next is the same infrastructure that remembers everything you played this year. Generating a Wrapped summary is just a different query against data that already exists.</p>
+
+  <p>This reveals a critical business principle: <strong>data infrastructure is a platform, not a pipeline.</strong> When you build systems that collect and organize behavioral data well, you can generate entirely new products — loyalty programs, editorial features, advertising insights, licensing analytics — at marginal cost. The hard work happens once. The value compounds forever.</p>
+</section>
+
+<section class="section section-alt">
+  <h2>Three Business Lessons</h2>
+  <p class="section-sub">What this project taught me about AI in practice</p>
+
+  <div class="lesson-grid">
+    <div class="lesson-card">
+      <div class="lesson-num">01</div>
+      <h3>The best AI systems watch rather than ask</h3>
+      <p>Explicit user surveys are slow, biased, and expensive. Implicit behavioral signals — what users actually do — are faster, more honest, and collected automatically. The best recommendation systems are built on the gap between what people say they like and what they actually listen to on repeat at 2am.</p>
+    </div>
+    <div class="lesson-card">
+      <div class="lesson-num">02</div>
+      <h3>Data infrastructure is your most durable competitive asset</h3>
+      <p>Features can be copied. Code can be replicated. Proprietary behavioral data, accumulated over years at scale, cannot. Every interaction your users make is either enriching a strategic asset or disappearing into a log file. The companies that understand this early win in ways that become structurally difficult to challenge later.</p>
+    </div>
+    <div class="lesson-card">
+      <div class="lesson-num">03</div>
+      <h3>AI governance is a leadership responsibility, not an IT problem</h3>
+      <p>Recommendation systems fail silently. There is no error message when the algorithm quietly stops serving Black artists equitably, or when it reinforces a filter bubble, or when it steers listeners toward music Spotify has financial incentives to promote. Defining what "good" looks like, measuring it, and holding teams accountable for it requires managers — not just engineers.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- PART 2: LIVE SYSTEM -->
+<div class="system-header">
+  <div class="tag">Part 2 — Live Recommendation System</div>
+  <h2>Try the Engine</h2>
+  <p>Rate songs below using Skip, Play, or Replay. The algorithm calculates cosine similarity against 9 pre-defined users in real time and surfaces songs you haven't heard that listeners like you loved. Every click is logged as an implicit signal — exactly how Spotify works.</p>
+</div>
+
+<!-- SPOTIFY CONNECT BAR -->
+<div class="connect-bar">
+  <div>
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="#1DB954"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+  </div>
+  <div class="connect-bar-text">
+    <strong>Spotify Premium Playback</strong>
+    <p>Connect your Spotify Premium account to stream songs directly. Without Premium, the system uses demo mode — all AI features still work fully.</p>
+  </div>
+  <button class="btn-spotify" id="spotifyConnectBtn" onclick="handleSpotifyConnect()">
+    <svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+    Connect Spotify
+  </button>
+  <span class="connect-status status-demo" id="connectStatus">Demo Mode</span>
+</div>
+
+<!-- TWO-COL SYSTEM -->
+<div class="system-layout">
+  <!-- LEFT: CATALOG -->
+  <div>
+    <div class="signal-counter">
+      <div class="signal-card"><div class="num plays-num" id="cntPlay">0</div><div class="lbl">Plays</div></div>
+      <div class="signal-card"><div class="num skips-num" id="cntSkip">0</div><div class="lbl">Skips</div></div>
+      <div class="signal-card"><div class="num replays-num" id="cntReplay">0</div><div class="lbl">Replays</div></div>
+    </div>
+
+    <div class="catalog-header">
+      <h3>Song Catalog</h3>
+      <span style="font-size:13px;color:var(--sp-muted);">15 songs · Rate to get recommendations</span>
+    </div>
+
+    <div class="song-list" id="songList"></div>
+  </div>
+
+  <!-- RIGHT: RECS + LOG -->
+  <div class="right-col">
+
+    <div class="panel">
+      <h3>Your Recommendations</h3>
+      <div id="recList"><div class="rec-empty">Rate at least 2 songs to generate recommendations</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>Most Similar Listeners</h3>
+      <div id="similarUsers"><div class="rec-empty">Rate songs to find your taste twins</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>Live Signal Log</h3>
+      <div class="log-container" id="dataLog"><div style="color:var(--sp-muted);font-size:12px;font-family:monospace;padding:4px 0;">Waiting for interactions...</div></div>
+    </div>
+
+    <div class="panel">
+      <button class="btn-wrapped" onclick="generateWrapped()">Generate My Wrapped ✦</button>
+      <div class="wrapped-output" id="wrappedOutput"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FOOTER -->
+<hr class="divider">
+<footer class="footer">
+  <p><strong style="color:#fff;">About This Project</strong><br>
+  This page was built as part of <strong style="color:#fff;">MIS 432: AI in Business</strong> at <strong style="color:#fff;">Western Washington University's College of Business and Economics</strong>. The recommendation engine is fully functional: it implements collaborative filtering with cosine similarity, collects implicit behavioral signals, and runs entirely in the browser with no backend required. The Spotify OAuth integration uses PKCE flow for secure Premium playback when available.<br><br>
+  Built to demonstrate that understanding AI is a business competency, not just a technical one — and that the systems shaping consumer behavior are not magic, but learnable, auditable, and governable.</p>
+  <hr class="footer-divider">
+  <p style="font-size:13px;">This project is for educational purposes. Spotify, Discover Weekly, and Wrapped are trademarks of Spotify AB. Song titles and artist names are used for educational demonstration only.</p>
+</footer>
+
+<!-- PLAYBAR -->
+<div class="playbar" id="playbar">
+  <div class="playbar-song">
+    <div class="playbar-title" id="pbTitle">No song playing</div>
+    <div class="playbar-artist" id="pbArtist">—</div>
+  </div>
+  <div class="playbar-controls">
+    <button class="ctrl-btn" onclick="stopPlayback()" title="Stop" id="stopBtn" disabled>
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+    </button>
+    <button class="ctrl-btn primary" onclick="togglePlayPause()" title="Play/Pause" id="playPauseBtn" disabled>
+      <svg viewBox="0 0 24 24" id="playPauseIcon"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+  </div>
+  <div class="playbar-progress">
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+  <span class="playbar-mode" id="playbarMode">Demo Mode</span>
+</div>
+
+<script>
+const CLIENT_ID = 'b586d81f528c4bc29c12141188543ec1';
+const REDIRECT_URI = window.location.href.split('?')[0].replace(/#.*$/, '');
+const SCOPES = 'streaming user-read-email user-read-private user-modify-playback-state';
+
+const SONGS = [
+  { title: "Blinding Lights", artist: "The Weeknd", genre: "Pop" },
+  { title: "HUMBLE.", artist: "Kendrick Lamar", genre: "Hip-Hop" },
+  { title: "Levitating", artist: "Dua Lipa", genre: "Pop" },
+  { title: "bad guy", artist: "Billie Eilish", genre: "Indie Pop" },
+  { title: "God's Plan", artist: "Drake", genre: "Hip-Hop" },
+  { title: "As It Was", artist: "Harry Styles", genre: "Pop" },
+  { title: "MONTERO", artist: "Lil Nas X", genre: "Hip-Hop" },
+  { title: "drivers license", artist: "Olivia Rodrigo", genre: "Pop" },
+  { title: "Watermelon Sugar", artist: "Harry Styles", genre: "Pop" },
+  { title: "Peaches", artist: "Justin Bieber", genre: "R&B" },
+  { title: "Industry Baby", artist: "Lil Nas X", genre: "Hip-Hop" },
+  { title: "good 4 u", artist: "Olivia Rodrigo", genre: "Pop Rock" },
+  { title: "Leave The Door Open", artist: "Bruno Mars", genre: "R&B" },
+  { title: "STAY", artist: "The Kid LAROI & Justin Bieber", genre: "Pop" },
+  { title: "Heat Waves", artist: "Glass Animals", genre: "Indie" }
+];
+
+const USERS = {
+  user_01: {"As It Was":0.9,"Blinding Lights":0.9,"God's Plan":0.1,"HUMBLE.":0.1,"Heat Waves":0.5,"Industry Baby":0.1,"Leave The Door Open":0.1,"Levitating":0.9,"MONTERO":0.5,"Peaches":0.1,"STAY":0.9,"Watermelon Sugar":0.9,"bad guy":0.1,"drivers license":0.9,"good 4 u":0.5},
+  user_02: {"As It Was":0.5,"Blinding Lights":0.9,"God's Plan":0.1,"HUMBLE.":0.1,"Heat Waves":0.5,"Industry Baby":0.1,"Leave The Door Open":0.1,"Levitating":0.9,"MONTERO":0.1,"Peaches":0.9,"STAY":0.5,"Watermelon Sugar":0.9,"bad guy":0.5,"drivers license":0.9,"good 4 u":0.1},
+  user_03: {"As It Was":0.1,"Blinding Lights":0.1,"God's Plan":0.9,"HUMBLE.":0.9,"Heat Waves":0.1,"Industry Baby":0.9,"Leave The Door Open":0.1,"Levitating":0.1,"MONTERO":0.5,"Peaches":0.5,"STAY":0.1,"Watermelon Sugar":0.5,"bad guy":0.9,"drivers license":0.1,"good 4 u":0.1},
+  user_04: {"As It Was":0.5,"Blinding Lights":0.1,"God's Plan":0.9,"HUMBLE.":0.9,"Heat Waves":0.5,"Industry Baby":0.9,"Leave The Door Open":0.1,"Levitating":0.1,"MONTERO":0.9,"Peaches":0.1,"STAY":0.1,"Watermelon Sugar":0.9,"bad guy":0.5,"drivers license":0.1,"good 4 u":0.1},
+  user_05: {"As It Was":0.9,"Blinding Lights":0.9,"God's Plan":0.9,"HUMBLE.":0.5,"Heat Waves":0.5,"Industry Baby":0.1,"Leave The Door Open":0.5,"Levitating":0.5,"MONTERO":0.1,"Peaches":0.9,"STAY":0.5,"Watermelon Sugar":0.5,"bad guy":0.5,"drivers license":0.1,"good 4 u":0.5},
+  user_06: {"As It Was":0.9,"Blinding Lights":0.9,"God's Plan":0.1,"HUMBLE.":0.5,"Heat Waves":0.1,"Industry Baby":0.1,"Leave The Door Open":0.9,"Levitating":0.9,"MONTERO":0.1,"Peaches":0.9,"STAY":0.9,"Watermelon Sugar":0.5,"bad guy":0.1,"drivers license":0.9,"good 4 u":0.9},
+  user_07: {"As It Was":0.5,"Blinding Lights":0.1,"God's Plan":0.1,"HUMBLE.":0.5,"Heat Waves":0.9,"Industry Baby":0.1,"Leave The Door Open":0.1,"Levitating":0.9,"MONTERO":0.9,"Peaches":0.5,"STAY":0.5,"Watermelon Sugar":0.9,"bad guy":0.9,"drivers license":0.5,"good 4 u":0.5},
+  user_08: {"As It Was":0.5,"Blinding Lights":0.9,"God's Plan":0.9,"HUMBLE.":0.1,"Heat Waves":0.1,"Industry Baby":0.9,"Leave The Door Open":0.5,"Levitating":0.9,"MONTERO":0.1,"Peaches":0.9,"STAY":0.9,"Watermelon Sugar":0.9,"bad guy":0.5,"drivers license":0.9,"good 4 u":0.9},
+  user_09: {"As It Was":0.5,"Blinding Lights":0.9,"God's Plan":0.9,"HUMBLE.":0.9,"Heat Waves":0.1,"Industry Baby":0.9,"Leave The Door Open":0.5,"Levitating":0.9,"MONTERO":0.9,"Peaches":0.5,"STAY":0.9,"Watermelon Sugar":0.9,"bad guy":0.1,"drivers license":0.9,"good 4 u":0.1}
+};
+
+let userScores = {};
+let counters = { play: 0, skip: 0, replay: 0 };
+let currentSong = null;
+let isPlaying = false;
+let progressInterval = null;
+let progressPct = 0;
+let spotifyToken = null;
+let spotifyPlayer = null;
+let spotifyReady = false;
+
+function cosineSimilarity(a, b) {
+  const keys = SONGS.map(s => s.title);
+  let dot = 0, magA = 0, magB = 0;
+  keys.forEach(k => {
+    const va = a[k] || 0, vb = b[k] || 0;
+    dot += va * vb; magA += va * va; magB += vb * vb;
+  });
+  if (!magA || !magB) return 0;
+  return dot / (Math.sqrt(magA) * Math.sqrt(magB));
+}
+
+function getRecommendations() {
+  const ratedKeys = Object.keys(userScores);
+  if (ratedKeys.length < 2) return [];
+  const similarities = Object.entries(USERS).map(([uid, udata]) => ({
+    uid, sim: cosineSimilarity(userScores, udata)
+  })).sort((a, b) => b.sim - a.sim);
+  const top3 = similarities.slice(0, 3);
+  const songScores = {};
+  SONGS.forEach(s => {
+    if (userScores[s.title] !== undefined) return;
+    let weightedSum = 0, simSum = 0;
+    top3.forEach(({ uid, sim }) => {
+      const v = USERS[uid][s.title] || 0;
+      weightedSum += sim * v; simSum += sim;
+    });
+    if (simSum > 0) songScores[s.title] = weightedSum / simSum;
+  });
+  return Object.entries(songScores).sort((a, b) => b[1] - a[1]).slice(0, 5);
+}
+
+function renderSongList() {
+  const list = document.getElementById('songList');
+  list.innerHTML = '';
+  SONGS.forEach((song, i) => {
+    const score = userScores[song.title];
+    const hasScore = score !== undefined;
+    const isNowPlaying = currentSong && currentSong.title === song.title;
+    const row = document.createElement('div');
+    row.className = 'song-row' + (isNowPlaying ? ' playing' : '');
+    row.innerHTML = `
+      <span class="song-num">${isNowPlaying ? '▶' : i + 1}</span>
+      <div class="song-info">
+        <div class="song-title">${song.title}</div>
+        <div class="song-artist">${song.artist}</div>
+      </div>
+      <span class="song-genre">${song.genre}</span>
+      <div class="song-score">
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:${hasScore ? score * 100 : 0}%"></div></div>
+      </div>
+      <div class="song-actions">
+        <button class="action-btn btn-skip${score===0.1?' active':''}" onclick="rateSong('${song.title}','${song.artist}','skip')">Skip</button>
+        <button class="action-btn btn-play${score===0.5?' active':''}" onclick="rateSong('${song.title}','${song.artist}','play')">Play</button>
+        <button class="action-btn btn-replay${score===0.9?' active':''}" onclick="rateSong('${song.title}','${song.artist}','replay')">Replay</button>
+      </div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function rateSong(title, artist, action) {
+  const scoreMap = { skip: 0.1, play: 0.5, replay: 0.9 };
+  userScores[title] = scoreMap[action];
+  counters[action === 'skip' ? 'skip' : action === 'play' ? 'play' : 'replay']++;
+  document.getElementById('cntPlay').textContent = counters.play;
+  document.getElementById('cntSkip').textContent = counters.skip;
+  document.getElementById('cntReplay').textContent = counters.replay;
+  addLog(title, artist, action, scoreMap[action]);
+  if (action !== 'skip') {
+    const song = SONGS.find(s => s.title === title);
+    playSong(song);
+  }
+  renderSongList();
+  renderRecommendations();
+  renderSimilarUsers();
+}
+
+function addLog(title, artist, action, score) {
+  const log = document.getElementById('dataLog');
+  const now = new Date();
+  const ts = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+  const cls = action === 'skip' ? 'signal-skip' : action === 'replay' ? 'signal-replay' : 'signal-play';
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="ts">[${ts}]</span> <span class="${cls}">${action.toUpperCase()}</span> → "${title}" · score=${score}`;
+  log.insertBefore(entry, log.firstChild);
+  if (log.children.length > 30) log.removeChild(log.lastChild);
+}
+
+function renderRecommendations() {
+  const recs = getRecommendations();
+  const el = document.getElementById('recList');
+  if (recs.length === 0) {
+    el.innerHTML = '<div class="rec-empty">Rate at least 2 songs to generate recommendations</div>';
+    return;
+  }
+  el.innerHTML = recs.map(([title, score], i) => {
+    const song = SONGS.find(s => s.title === title);
+    const pct = Math.round(score * 100);
+    return `<div class="rec-item">
+      <span class="rec-rank">${i + 1}</span>
+      <div class="rec-info">
+        <div class="rec-title">${title}</div>
+        <div style="font-size:12px;color:var(--sp-muted);">${song ? song.artist : ''}</div>
+      </div>
+      <span class="similarity-badge">${pct}% match</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSimilarUsers() {
+  const ratedKeys = Object.keys(userScores);
+  if (ratedKeys.length < 2) return;
+  const sims = Object.entries(USERS).map(([uid, udata]) => ({
+    uid, sim: cosineSimilarity(userScores, udata)
+  })).sort((a, b) => b.sim - a.sim).slice(0, 4);
+  const el = document.getElementById('similarUsers');
+  el.innerHTML = sims.map(({ uid, sim }) => {
+    const pct = Math.round(sim * 100);
+    return `<div class="similar-user">
+      <span style="color:var(--sp-text);font-weight:500;">${uid}</span>
+      <span>
+        <span style="color:var(--sp-green);font-weight:700;">${pct}%</span>
+        <span class="similarity-bar-bg"><span class="similarity-bar-fill" style="width:${pct}%"></span></span>
+      </span>
+    </div>`;
+  }).join('');
+}
+
+function playSong(song) {
+  currentSong = song;
+  isPlaying = true;
+  document.getElementById('pbTitle').textContent = song.title;
+  document.getElementById('pbArtist').textContent = song.artist;
+  document.getElementById('playPauseBtn').disabled = false;
+  document.getElementById('stopBtn').disabled = false;
+  document.getElementById('playPauseIcon').innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+  startProgress();
+  if (spotifyToken && spotifyReady && spotifyPlayer) {
+    searchAndPlay(song.title, song.artist);
+  }
+}
+
+function startProgress() {
+  clearInterval(progressInterval);
+  progressPct = 0;
+  progressInterval = setInterval(() => {
+    if (!isPlaying) return;
+    progressPct = Math.min(progressPct + 0.4, 100);
+    document.getElementById('progressFill').style.width = progressPct + '%';
+    if (progressPct >= 100) clearInterval(progressInterval);
+  }, 150);
+}
+
+function togglePlayPause() {
+  isPlaying = !isPlaying;
+  const icon = document.getElementById('playPauseIcon');
+  icon.innerHTML = isPlaying
+    ? '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
+    : '<path d="M8 5v14l11-7z"/>';
+  if (spotifyPlayer) {
+    spotifyPlayer.togglePlay();
+  }
+}
+
+function stopPlayback() {
+  isPlaying = false;
+  clearInterval(progressInterval);
+  progressPct = 0;
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('pbTitle').textContent = 'No song playing';
+  document.getElementById('pbArtist').textContent = '—';
+  document.getElementById('playPauseBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = true;
+  document.getElementById('playPauseIcon').innerHTML = '<path d="M8 5v14l11-7z"/>';
+  currentSong = null;
+  if (spotifyPlayer) spotifyPlayer.pause();
+  renderSongList();
+}
+
+function generateWrapped() {
+  const ratedKeys = Object.keys(userScores);
+  if (ratedKeys.length === 0) {
+    alert('Rate some songs first to generate your Wrapped!');
+    return;
+  }
+  const replayed = ratedKeys.filter(k => userScores[k] === 0.9);
+  const played = ratedKeys.filter(k => userScores[k] === 0.5);
+  const skipped = ratedKeys.filter(k => userScores[k] === 0.1);
+  const topSong = replayed.length ? replayed[0] : played.length ? played[0] : ratedKeys[0];
+  const topSongData = SONGS.find(s => s.title === topSong);
+  const genres = ratedKeys.filter(k => userScores[k] > 0.4).map(k => {
+    const s = SONGS.find(s => s.title === k); return s ? s.genre : null;
+  }).filter(Boolean);
+  const genreCount = {};
+  genres.forEach(g => genreCount[g] = (genreCount[g] || 0) + 1);
+  const topGenre = Object.entries(genreCount).sort((a, b) => b[1] - a[1])[0];
+  const totalMins = Math.round((counters.play * 3.2 + counters.replay * 6.8));
+  const out = document.getElementById('wrappedOutput');
+  out.innerHTML = `
+    <h4>✦ Your 2024 Wrapped</h4>
+    <div class="wrapped-stat"><span>Top Song</span><span class="wrapped-stat-val">${topSong}</span></div>
+    <div class="wrapped-stat"><span>Top Artist</span><span class="wrapped-stat-val">${topSongData ? topSongData.artist : '—'}</span></div>
+    <div class="wrapped-stat"><span>Favorite Genre</span><span class="wrapped-stat-val">${topGenre ? topGenre[0] : 'Mixed'}</span></div>
+    <div class="wrapped-stat"><span>Songs Rated</span><span class="wrapped-stat-val">${ratedKeys.length} of 15</span></div>
+    <div class="wrapped-stat"><span>Songs Replayed</span><span class="wrapped-stat-val">${replayed.length} songs</span></div>
+    <div class="wrapped-stat"><span>Songs Skipped</span><span class="wrapped-stat-val">${skipped.length} songs</span></div>
+    <div class="wrapped-stat"><span>Est. Minutes Listened</span><span class="wrapped-stat-val">${totalMins} min</span></div>
+    <div style="margin-top:12px;font-size:12px;color:var(--sp-muted);line-height:1.6;">This summary was generated from the same behavioral data powering your recommendations — zero additional infrastructure required. That's how Spotify Wrapped works at scale.</div>
+  `;
+  out.classList.add('visible');
+}
+
+// SPOTIFY OAUTH PKCE
+function generateCodeVerifier(length) {
+  const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const values = crypto.getRandomValues(new Uint8Array(length));
+  return values.reduce((acc, x) => acc + possible[x % possible.length], "");
+}
+
+async function generateCodeChallenge(verifier) {
+  const data = new TextEncoder().encode(verifier);
+  const digest = await window.crypto.subtle.digest('SHA-256', data);
+  return btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+async function handleSpotifyConnect() {
+  if (spotifyToken) {
+    spotifyToken = null; spotifyReady = false; spotifyPlayer = null;
+    document.getElementById('connectStatus').textContent = 'Demo Mode';
+    document.getElementById('connectStatus').className = 'connect-status status-demo';
+    document.getElementById('spotifyConnectBtn').innerHTML = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#000;"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg> Connect Spotify';
+    document.getElementById('playbarMode').textContent = 'Demo Mode';
+    return;
+  }
+  const verifier = generateCodeVerifier(128);
+  const challenge = await generateCodeChallenge(verifier);
+  sessionStorage.setItem('pkce_verifier', verifier);
+  const params = new URLSearchParams({
+    client_id: CLIENT_ID,
+    response_type: 'code',
+    redirect_uri: REDIRECT_URI,
+    scope: SCOPES,
+    code_challenge_method: 'S256',
+    code_challenge: challenge,
+  });
+  window.location.href = 'https://accounts.spotify.com/authorize?' + params.toString();
+}
+
+async function handleOAuthCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  if (!code) return;
+  const verifier = sessionStorage.getItem('pkce_verifier');
+  if (!verifier) return;
+  history.replaceState({}, '', window.location.pathname);
+  try {
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: CLIENT_ID,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+      })
+    });
+    const data = await res.json();
+    if (data.access_token) {
+      spotifyToken = data.access_token;
+      sessionStorage.removeItem('pkce_verifier');
+      document.getElementById('connectStatus').textContent = 'Spotify Connected';
+      document.getElementById('connectStatus').className = 'connect-status status-connected';
+      document.getElementById('spotifyConnectBtn').innerHTML = 'Disconnect';
+      document.getElementById('playbarMode').textContent = 'Spotify Premium';
+      loadSpotifySDK();
+    }
+  } catch (e) { console.error('Spotify auth error:', e); }
+}
+
+function loadSpotifySDK() {
+  window.onSpotifyWebPlaybackSDKReady = initPlayer;
+  const script = document.createElement('script');
+  script.src = 'https://sdk.scdn.co/spotify-player.js';
+  document.head.appendChild(script);
+}
+
+function initPlayer() {
+  spotifyPlayer = new Spotify.Player({
+    name: 'MIS 432 Recommendation Engine',
+    getOAuthToken: cb => cb(spotifyToken),
+    volume: 0.7
+  });
+  spotifyPlayer.addListener('ready', ({ device_id }) => {
+    spotifyReady = true;
+    window._spotifyDeviceId = device_id;
+  });
+  spotifyPlayer.connect();
+}
+
+async function searchAndPlay(title, artist) {
+  if (!spotifyToken || !window._spotifyDeviceId) return;
+  try {
+    const q = encodeURIComponent(`track:${title} artist:${artist}`);
+    const res = await fetch(`https://api.spotify.com/v1/search?q=${q}&type=track&limit=1`, {
+      headers: { 'Authorization': `Bearer ${spotifyToken}` }
+    });
+    const data = await res.json();
+    const uri = data.tracks?.items?.[0]?.uri;
+    if (!uri) return;
+    await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${window._spotifyDeviceId}`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${spotifyToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uris: [uri] })
+    });
+  } catch (e) { console.error('Spotify play error:', e); }
+}
+
+renderSongList();
+handleOAuthCallback();
+</script>
+</body>
+</html>
